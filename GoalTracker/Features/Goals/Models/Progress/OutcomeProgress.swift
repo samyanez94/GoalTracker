@@ -14,6 +14,9 @@ nonisolated struct OutcomeProgress: Codable, Equatable {
 	/// Timestamped completion changes for this goal.
 	private(set) var events: [GoalProgressEvent]
 
+	/// V1 stores deltas. Each V2 completion or reset expresses the desired state.
+	private var firstRecordIndex: Int?
+
 	/// The user's current binary completion value, represented as 0 or 1.
 	var currentValue: Double {
 		boundedValue(from: eventValue)
@@ -126,8 +129,9 @@ nonisolated struct OutcomeProgress: Codable, Equatable {
 
 	/// CloudKit can deliver a decrement before its corresponding increment.
 	/// Keep the raw history in this read-only projection, outside V1 decoding.
-	func resolving(_ events: [GoalProgressEvent]) -> Self {
+	func resolving(_ events: [GoalProgressEvent], legacyCount: Int) -> Self {
 		var value = self
+		value.firstRecordIndex = legacyCount
 		value.events = events
 		return value
 	}
@@ -141,11 +145,19 @@ nonisolated struct OutcomeProgress: Codable, Equatable {
 	}
 
 	private var eventValue: Double {
-		events.reduce(0) { $0 + $1.delta }
+		if let firstRecordIndex, events.count > firstRecordIndex, let last = events.last {
+			return boundedValue(from: last.delta)
+		}
+		return events.reduce(0) { $0 + $1.delta }
 	}
 
 	private func eventValue(in period: DateInterval) -> Double {
-		events.reduce(0) { value, event in
+		if let firstRecordIndex,
+			let last = events[firstRecordIndex...].last(where: { $0.timestamp.isInsideProgressPeriod(period) })
+		{
+			return boundedValue(from: last.delta)
+		}
+		return events.reduce(0) { value, event in
 			guard event.timestamp.isInsideProgressPeriod(period) else {
 				return value
 			}

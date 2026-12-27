@@ -213,6 +213,21 @@ extension GoalTrackerSchemaV2 {
 			return true
 		}
 
+		/// New goals start with configuration only in the V1 field.
+		func storeInitialEventsAsRecords() {
+			let events = progress.events
+			guard !events.isEmpty else { return }
+			switch progress {
+			case .outcome:
+				progress = .outcome()
+			case .measurable(let value):
+				progress = .measurable(value.replacingEvents(with: []))
+			}
+			for event in events {
+				addRecord(event)
+			}
+		}
+
 		func addRecord(_ event: GoalProgressEvent, hidesLegacyEvent: Bool = false) {
 			let record = GoalProgressRecord(event: event)
 			record.historyID = historyID

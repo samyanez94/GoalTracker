@@ -68,6 +68,7 @@ struct GoalService {
 			recurrence: draft.recurrence,
 		)
 		goal.tags = tags
+		goal.storeInitialEventsAsRecords()
 		try addGoal(goal)
 	}
 
@@ -96,8 +97,14 @@ struct GoalService {
 					for record in goal.progressRecords ?? [] {
 						modelContext.delete(record)
 					}
+					goal.progress = draft.progress
+					goal.storeInitialEventsAsRecords()
+				} else {
+					let updated = draft.progress.updated(preservingEventsFrom: goal.progress)
+					if goal.progress != updated {
+						goal.progress = updated
+					}
 				}
-				goal.progress = draft.progress.updated(preservingEventsFrom: goal.progress)
 				goal.recurrence = draft.recurrence
 				let removedTags = tagsRemoved(from: previousTags, afterSelecting: tags)
 				goal.tags = tags
@@ -206,7 +213,10 @@ struct GoalService {
 			else {
 				return false
 			}
-			for record in goal.progressRecords ?? [] where record.historyID == goal.historyID && ids.contains(record.id) && !record.hidesLegacyEvent {
+			for record in goal.progressRecords ?? [] {
+				guard record.historyID == goal.historyID, ids.contains(record.id), !record.hidesLegacyEvent else {
+					continue
+				}
 				modelContext.delete(record)
 			}
 			for event in goal.progress.events where ids.contains(event.id) {
