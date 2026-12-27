@@ -206,11 +206,15 @@ struct GoalService {
 			else {
 				return false
 			}
-			for record in goal.progressRecords ?? [] where record.historyID == goal.historyID && ids.contains(record.id) && !record.hidesLegacyEvent {
-				modelContext.delete(record)
+			// The V1 value must remain decodable even before V2 records arrive.
+			if case .measurable(let legacy) = goal.progress,
+				legacy.events.contains(where: { ids.contains($0.id) })
+			{
+				guard let remaining = legacy.deletingEvents(ids: ids) else { return false }
+				goal.progress = .measurable(remaining)
 			}
-			for event in goal.progress.events where ids.contains(event.id) {
-				goal.addRecord(event, hidesLegacyEvent: true)
+			for record in goal.progressRecords ?? [] where record.historyID == goal.historyID && ids.contains(record.id) {
+				modelContext.delete(record)
 			}
 			return true
 		}
