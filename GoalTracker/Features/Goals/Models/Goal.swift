@@ -228,10 +228,9 @@ extension GoalTrackerSchemaV2 {
 			}
 		}
 
-		func addRecord(_ event: GoalProgressEvent, hidesLegacyEvent: Bool = false) {
+		func addRecord(_ event: GoalProgressEvent) {
 			let record = GoalProgressRecord(event: event)
 			record.historyID = historyID
-			record.hidesLegacyEvent = hidesLegacyEvent
 			if progressRecords == nil { progressRecords = [] }
 			progressRecords?.append(record)
 		}

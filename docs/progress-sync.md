@@ -5,10 +5,11 @@ V2 keeps the V1 progress value as configuration and historical baseline. Upgradi
 - Each new change creates a related record. Use the event UUID for identity. Resolve additions in timestamp order, breaking ties by UUID.
 - Measurable changes are deltas. The displayed value stays within the target bounds while records arrive. Two independent adjustments both count, including two attempts to set the same numeric target.
 - For binary goals the latest V2 action in the period determines completion. A single reset clears duplicate completions.
-- Deleting a V2 event deletes its record. A marker with the original ID hides a V1 event without rewriting the baseline. Changing tracking type starts a new history. Late records from the old history are ignored.
+- Deleting a V2 event deletes its record. Deleting a V1 event removes it directly from the embedded array. Concurrent edits to that array can overwrite each other. A batch is rejected if the remaining V1 history or the combined history would be invalid.
+- Changing tracking type starts a new history. Late records from the old history are ignored.
 - Goal deletion cascades to linked records. A detached record cannot recreate a goal. Avoid purging detached records during sync because relationships may arrive later.
 
-Older clients see only the V1 field. They cannot see V2 additions or deletion markers. Avoid editing the same goal across app versions, especially changing tracking type. Simultaneous edits to configuration still share a single value.
+Older clients see only the V1 field. They cannot see V2 additions. Avoid editing the same goal across app versions, especially changing tracking type. Simultaneous edits to configuration still share a single value.
 
 ## Before release
 

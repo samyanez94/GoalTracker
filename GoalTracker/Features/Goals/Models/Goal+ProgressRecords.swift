@@ -6,10 +6,10 @@ extension Goal {
 	var resolvedProgress: GoalProgress {
 		let records = (progressRecords ?? []).filter { $0.historyID == historyID && !$0.isDeleted }
 		guard !records.isEmpty else { return progress }
-		var seen = Set(records.filter(\.hidesLegacyEvent).map(\.id))
+		var seen = Set<UUID>()
 		var events = progress.events.filter { seen.insert($0.id).inserted }
 		let legacyCount = events.count
-		let additions = records.filter { !$0.hidesLegacyEvent && $0.delta.isFinite }
+		let additions = records.filter { $0.delta.isFinite }
 			.map(\.event)
 			.sorted {
 				if $0.timestamp == $1.timestamp { return $0.id.uuidString < $1.id.uuidString }

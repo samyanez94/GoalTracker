@@ -5,7 +5,6 @@ extension GoalTrackerSchemaV2 {
 	@Model
 	final class GoalProgressRecord {
 		var id: UUID = UUID()
-		var hidesLegacyEvent: Bool = false
 		var historyID: UUID?
 		var delta: Double = 0
 		var timestamp: Date = Date()

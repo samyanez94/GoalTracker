@@ -33,7 +33,8 @@ struct GoalProgressRecordTests {
 		let reader = ModelContext(store)
 		let saved = try #require(reader.fetch(FetchDescriptor<Goal>()).first)
 		#expect(saved.resolvedProgress.events == [other])
-		#expect(saved.progress.events == [legacy])
+		#expect(saved.progress.events.isEmpty)
+		#expect(try reader.fetchCount(FetchDescriptor<GoalProgressRecord>()) == 1)
 		try service.deleteGoal(goal)
 		#expect(try context.fetchCount(FetchDescriptor<GoalProgressRecord>()) == 0)
 	}
@@ -78,6 +79,30 @@ struct GoalProgressRecordTests {
 		try store.mainContext.save()
 		#expect(goal.currentProgressValue() == 4)
 		#expect(goal.progress.events.isEmpty)
+	}
+
+	@Test
+	func mixedDeletionCannotLeaveAnInvalidLegacyArray() throws {
+		let store = try GoalTrackerModelContainer.make(isStoredInMemoryOnly: true)
+		let context = store.mainContext
+		let service = GoalService(modelContext: context, reminderUpdates: GoalReminderUpdatingSpy())
+		let credit = GoalProgressEvent(delta: 4, timestamp: .now)
+		let debit = GoalProgressEvent(delta: -3, timestamp: .now)
+		let legacy = MeasurableProgress(events: [credit, debit], targetValue: 12)
+		let goal = Goal(name: "Read", progress: .measurable(legacy))
+		context.insert(goal)
+		goal.updateProgress(by: 5)
+		goal.incrementProgress()
+		try context.save()
+		let original = goal.resolvedProgress.events
+		let increment = try #require(original.first { $0.delta == 1 })
+
+		// The combined total would be 2, but the V1 field alone would total -3.
+		let removed = try service.deleteProgressEvents(ids: [credit.id, increment.id], from: goal)
+		#expect(!removed)
+		#expect(goal.progress.events == [credit, debit])
+		#expect(goal.resolvedProgress.events == original)
+		#expect(!context.hasChanges)
 	}
 
 	@Test
