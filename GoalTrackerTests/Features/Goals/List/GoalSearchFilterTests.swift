@@ -130,7 +130,7 @@ struct GoalSearchFilterTests {
 	private func goal(
 		named name: String,
 		details: String? = nil,
-		tags: [GoalTrackerSchemaV1.Tag] = [],
+		tags: [GoalTrackerSchemaV2.Tag] = [],
 		progress: GoalProgress = .outcome(OutcomeProgress()),
 	) -> Goal {
 		let goal = Goal(

@@ -8,9 +8,9 @@
 import Foundation
 import SwiftData
 
-// MARK: - GoalTrackerSchemaV1.Tag
+// MARK: - GoalTrackerSchemaV2.Tag
 
-extension GoalTrackerSchemaV1 {
+extension GoalTrackerSchemaV2 {
 	/// A reusable label that can be associated with one or more goals.
 	@Model
 	final class Tag {
@@ -63,4 +63,4 @@ extension GoalTrackerSchemaV1 {
 
 // MARK: - Tag
 
-typealias Tag = GoalTrackerSchemaV1.Tag
+typealias Tag = GoalTrackerSchemaV2.Tag

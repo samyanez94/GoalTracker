@@ -77,8 +77,8 @@ struct TagTests {
 		try container.mainContext.save()
 
 		let tags = try container.mainContext.fetch(
-			FetchDescriptor<GoalTrackerSchemaV1.Tag>(
-				sortBy: [SortDescriptor<GoalTrackerSchemaV1.Tag>(\.normalizedName)],
+			FetchDescriptor<GoalTrackerSchemaV2.Tag>(
+				sortBy: [SortDescriptor<GoalTrackerSchemaV2.Tag>(\.normalizedName)],
 			),
 		)
 
