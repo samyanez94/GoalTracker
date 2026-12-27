@@ -93,9 +93,7 @@ struct GoalDetailView: View {
 		}
 		.sheet(isPresented: $isPresentingEditForm) {
 			NavigationStack {
-				GoalFormView(
-					mode: .edit(GoalDraft(goal: goal)),
-				) { data in
+				GoalFormView(editing: goal) { data in
 					try goalService.updateGoal(goal, with: data)
 				}
 			}

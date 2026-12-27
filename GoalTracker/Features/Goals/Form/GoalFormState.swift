@@ -58,6 +58,12 @@ final class GoalFormState {
 		return false
 	}
 
+	/// Check live history at save time because sync can add progress while the form is open.
+	func requiresTrackingChangeConfirmation(for goal: Goal?) -> Bool {
+		guard let goal, progress.isProgressBased != goal.progress.isMeasurable else { return false }
+		return !goal.resolvedProgress.events.isEmpty
+	}
+
 	var saveFailureKind: GoalSaveFailure {
 		switch mode {
 		case .create:

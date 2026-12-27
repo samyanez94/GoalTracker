@@ -52,19 +52,22 @@ struct GoalFormView: View {
 
 	@FocusState private var isTextInputFocused: Bool
 
-	@State private var isShowingConfirmation = false
+	@State private var isShowingDiscardConfirmation = false
+
+	@State private var isShowingTrackingChangeConfirmation = false
 
 	@State private var saveFailure: GoalSaveFailure?
 
-	private let mode: GoalFormMode
+	private let goal: Goal?
 
 	private let onSave: (GoalDraft) throws -> Void
 
 	init(
-		mode: GoalFormMode,
+		editing goal: Goal? = nil,
 		onSave: @escaping (GoalDraft) throws -> Void,
 	) {
-		self.mode = mode
+		self.goal = goal
+		let mode = goal.map { GoalFormMode.edit(GoalDraft(goal: $0)) } ?? .create
 		self.onSave = onSave
 		_formState = State(initialValue: GoalFormState(mode: mode))
 	}
@@ -203,13 +206,13 @@ struct GoalFormView: View {
 			}
 		}
 		.scrollDismissesKeyboard(.interactively)
-		.navigationTitle(mode.title)
+		.navigationTitle(formState.mode.title)
 		.navigationBarTitleDisplayMode(.inline)
 		.toolbar {
 			ToolbarItem(placement: .cancellationAction) {
 				Button(.commonCancel, systemImage: "xmark") {
 					if formState.hasChanges {
-						isShowingConfirmation = true
+						isShowingDiscardConfirmation = true
 					} else {
 						dismiss()
 					}
@@ -217,7 +220,7 @@ struct GoalFormView: View {
 				.keyboardShortcut(.cancelAction)
 				.confirmationDialog(
 					.goalFormDismissConfirmationTitle,
-					isPresented: $isShowingConfirmation
+					isPresented: $isShowingDiscardConfirmation
 				) {
 					Button(.goalFormDiscardChangesButton, role: .destructive) {
 						dismiss()
@@ -227,10 +230,20 @@ struct GoalFormView: View {
 				}
 			}
 			ToolbarItem(placement: .confirmationAction) {
-				Button(.commonSave, systemImage: "checkmark", action: save)
+				Button(.commonSave, systemImage: "checkmark", action: requestSave)
 					.keyboardShortcut("s", modifiers: .command)
 					.buttonStyle(.glassProminent)
 					.disabled(formState.isSaveDisabled)
+					.confirmationDialog(
+						.goalFormTrackingChangeTitle,
+						isPresented: $isShowingTrackingChangeConfirmation,
+						titleVisibility: .visible
+					) {
+						Button(.goalFormTrackingChangeAction, role: .destructive, action: save)
+						Button(.commonCancel, role: .cancel) {}
+					} message: {
+						Text(.goalFormTrackingChangeMessage)
+					}
 			}
 		}
 		.onChange(of: formState.schedule.hasTargetDate) {
@@ -248,6 +261,14 @@ struct GoalFormView: View {
 			}
 		}
 		.goalSaveFailureAlert(failure: $saveFailure)
+	}
+
+	private func requestSave() {
+		if formState.requiresTrackingChangeConfirmation(for: goal) {
+			isShowingTrackingChangeConfirmation = true
+		} else {
+			save()
+		}
 	}
 
 	private func save() {
@@ -278,7 +299,7 @@ struct GoalFormView: View {
 	}
 
 	private var discardConfirmationMessage: LocalizedStringResource {
-		switch mode {
+		switch formState.mode {
 		case .create:
 			.goalFormDismissConfirmationMessageCreate
 		case .edit:
@@ -291,20 +312,18 @@ struct GoalFormView: View {
 
 #Preview("Create") {
 	NavigationStack {
-		GoalFormView(mode: .create) { _ in }
+		GoalFormView { _ in }
 	}
 }
 
 #Preview("Edit") {
 	NavigationStack {
 		GoalFormView(
-			mode: .edit(
-				GoalDraft(
-					name: "Workout 10 times",
-					details: "Move a little every day.",
-					targetDate: Date(),
-					progress: .measurable(currentValue: 3, targetValue: 10, step: 2),
-				),
+			editing: Goal(
+				name: "Workout 10 times",
+				details: "Move a little every day.",
+				targetDate: Date(),
+				progress: .measurable(currentValue: 3, targetValue: 10, step: 2),
 			),
 		) { _ in }
 	}

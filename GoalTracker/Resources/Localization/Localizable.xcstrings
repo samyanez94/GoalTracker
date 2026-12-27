@@ -959,6 +959,39 @@
         }
       }
     },
+    "goal.form.trackingChange.action" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change Tracking Type"
+          }
+        }
+      }
+    },
+    "goal.form.trackingChange.message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changing the tracking type will permanently delete this goal’s progress history."
+          }
+        }
+      }
+    },
+    "goal.form.trackingChange.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change Tracking Type?"
+          }
+        }
+      }
+    },
     "goal.list.addGoal" : {
       "extractionState" : "manual",
       "localizations" : {

@@ -143,7 +143,7 @@ struct GoalListView: View {
 		}
 		.sheet(isPresented: $isPresentingGoalFormView) {
 			NavigationStack {
-				GoalFormView(mode: .create) { data in
+				GoalFormView { data in
 					try goalService.addGoal(with: data)
 				}
 			}
