@@ -48,8 +48,12 @@ extension GoalProgress {
 
 	fileprivate nonisolated var completionDate: Date? {
 		switch self {
-		case .outcome:
-			completionDate(targetValue: 1)
+		case .outcome(let progress):
+			if let latestRecord = progress.latestRecord {
+				progress.isCompleted ? latestRecord.timestamp : nil
+			} else {
+				completionDate(targetValue: 1)
+			}
 		case .measurable(let progress):
 			completionDate(targetValue: progress.targetValue)
 		}
