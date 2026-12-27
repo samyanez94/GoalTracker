@@ -11,6 +11,13 @@ V2 keeps the V1 progress value as configuration and historical baseline. Upgradi
 
 Older clients see only the V1 field. They cannot see V2 additions. Avoid editing the same goal across app versions, especially changing tracking type. Simultaneous edits to configuration still share a single value.
 
+## Initialize the development CloudKit schema
+
+1. Select **GoalTracker CloudKit Schema** in Xcode. Use a development-signed Debug build on an iCloud-signed-in device with the Development CloudKit entitlement.
+2. Run the scheme once. Its `-goaltracker.initializeCloudKitSchema` argument opens a status screen. The tool uses a temporary SQLite store and the same SwiftData schema as Moku. It writes representative records to the development environment and removes them through Apple's initialization API. It does not open the app's regular store or deploy to production.
+3. After success, switch back to **GoalTracker**. In [CloudKit Console](https://icloud.developer.apple.com/), open CloudKit Database, select `iCloud.com.samuel.Moku` and Development, then review **Deploy Schema Changes**. Check `CD_details`, `CD_targetDate` and `CD_historyID` on `CD_Goal`, plus `CD_historyID` and `CD_goal` on `CD_GoalProgressRecord`.
+4. If initialization fails, check sign-in, signing and the error on screen. Stop and run the utility again after correcting the problem. Review all changes before promoting the schema separately.
+
 ## Before release
 
 Use a test iCloud account and two physical devices. Check the same goal IDs and event IDs after both devices finish syncing and after relaunch.
