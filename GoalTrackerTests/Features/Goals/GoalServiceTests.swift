@@ -29,9 +29,9 @@ struct GoalServiceTests {
 		let didChange = try service.incrementProgress(goal)
 
 		#expect(didChange)
-		#expect(goal.progress.currentValue == 6)
-		#expect(goal.progress.events.map(\.delta) == [4, 2])
-		#expect(goal.progress.events.last?.timestamp == timestamp)
+		#expect(goal.resolvedProgress.currentValue == 6)
+		#expect(goal.resolvedProgress.events.map(\.delta) == [4, 2])
+		#expect(goal.resolvedProgress.events.last?.timestamp == timestamp)
 	}
 
 	@Test
@@ -45,9 +45,9 @@ struct GoalServiceTests {
 		let didChange = try service.completeGoal(goal)
 
 		#expect(didChange)
-		#expect(goal.progress.isCompleted)
-		#expect(goal.progress.events.map(\.delta) == [1])
-		#expect(goal.progress.events.last?.timestamp == timestamp)
+		#expect(goal.resolvedProgress.isCompleted)
+		#expect(goal.resolvedProgress.events.map(\.delta) == [1])
+		#expect(goal.resolvedProgress.events.last?.timestamp == timestamp)
 	}
 
 	@Test
@@ -75,7 +75,7 @@ struct GoalServiceTests {
 
 		#expect(didIncrement == true)
 		#expect(didComplete == true)
-		#expect(goal.progress.events.map(\.delta) == [10, 5, 5])
+		#expect(goal.resolvedProgress.events.map(\.delta) == [10, 5, 5])
 		#expect(goal.currentProgressValue(at: today) == 10)
 		#expect(goal.isCompleted(at: today) == true)
 	}
@@ -93,9 +93,9 @@ struct GoalServiceTests {
 		let didChange = try service.updateProgress(goal, by: 3.5)
 
 		#expect(didChange)
-		#expect(goal.progress.currentValue == 7.5)
-		#expect(goal.progress.events.map(\.delta) == [4, 3.5])
-		#expect(goal.progress.events.last?.timestamp == timestamp)
+		#expect(goal.resolvedProgress.currentValue == 7.5)
+		#expect(goal.resolvedProgress.events.map(\.delta) == [4, 3.5])
+		#expect(goal.resolvedProgress.events.last?.timestamp == timestamp)
 	}
 
 	@Test
@@ -121,8 +121,8 @@ struct GoalServiceTests {
 		let didDelete = try service.deleteProgressEvent(id: deletedEventID, from: goal)
 
 		#expect(didDelete)
-		#expect(goal.progress.events.map(\.delta) == [4, 3])
-		#expect(goal.progress.currentValue == 7)
+		#expect(goal.resolvedProgress.events.map(\.delta) == [4, 3])
+		#expect(goal.resolvedProgress.currentValue == 7)
 	}
 
 	@Test
@@ -146,8 +146,8 @@ struct GoalServiceTests {
 		let didDelete = try service.deleteProgressEvent(id: deletedEventID, from: goal)
 
 		#expect(didDelete == false)
-		#expect(goal.progress.events.map(\.delta) == [10, -3])
-		#expect(goal.progress.currentValue == 7)
+		#expect(goal.resolvedProgress.events.map(\.delta) == [10, -3])
+		#expect(goal.resolvedProgress.currentValue == 7)
 	}
 
 	@Test
@@ -177,8 +177,8 @@ struct GoalServiceTests {
 		#expect(throws: GoalService.SaveError.self) {
 			try service.deleteProgressEvent(id: deletedEventID, from: goal)
 		}
-		#expect(goal.progress.events.map(\.delta) == [4, 2])
-		#expect(goal.progress.currentValue == 6)
+		#expect(goal.resolvedProgress.events.map(\.delta) == [4, 2])
+		#expect(goal.resolvedProgress.currentValue == 6)
 	}
 
 	@Test
@@ -208,8 +208,8 @@ struct GoalServiceTests {
 		)
 
 		#expect(didDelete)
-		#expect(goal.progress.events.map(\.delta) == [4])
-		#expect(goal.progress.currentValue == 4)
+		#expect(goal.resolvedProgress.events.map(\.delta) == [4])
+		#expect(goal.resolvedProgress.currentValue == 4)
 	}
 
 	@Test
@@ -238,8 +238,8 @@ struct GoalServiceTests {
 		)
 
 		#expect(didDelete == false)
-		#expect(goal.progress.events.map(\.delta) == [10, 2, -3])
-		#expect(goal.progress.currentValue == 9)
+		#expect(goal.resolvedProgress.events.map(\.delta) == [10, 2, -3])
+		#expect(goal.resolvedProgress.currentValue == 9)
 	}
 
 	@Test
@@ -274,8 +274,8 @@ struct GoalServiceTests {
 				from: goal,
 			)
 		}
-		#expect(goal.progress.events.map(\.delta) == [4, 2, 3])
-		#expect(goal.progress.currentValue == 9)
+		#expect(goal.resolvedProgress.events.map(\.delta) == [4, 2, 3])
+		#expect(goal.resolvedProgress.currentValue == 9)
 	}
 
 	@Test
@@ -302,7 +302,7 @@ struct GoalServiceTests {
 		let didChange = try service.updateProgress(goal, by: 3)
 
 		#expect(didChange)
-		#expect(goal.progress.events.map(\.delta) == [10, 4, 3])
+		#expect(goal.resolvedProgress.events.map(\.delta) == [10, 4, 3])
 		#expect(goal.currentProgressValue(at: yesterday) == 10)
 		#expect(goal.currentProgressValue(at: today) == 7)
 	}
@@ -319,7 +319,7 @@ struct GoalServiceTests {
 			with: GoalDraft(
 				name: goal.name,
 				details: goal.details ?? "",
-				progress: goal.progress,
+				progress: goal.resolvedProgress,
 				recurrence: GoalRecurrence(cadence: .monthly),
 			),
 		)
@@ -346,7 +346,7 @@ struct GoalServiceTests {
 				details: goal.details ?? "",
 				targetDate: targetDate,
 				reminder: reminder,
-				progress: goal.progress,
+				progress: goal.resolvedProgress,
 			),
 		)
 
@@ -368,7 +368,7 @@ struct GoalServiceTests {
 			with: GoalDraft(
 				name: goal.name,
 				details: goal.details ?? "",
-				progress: goal.progress,
+				progress: goal.resolvedProgress,
 				recurrence: nil,
 			),
 		)
@@ -423,7 +423,7 @@ struct GoalServiceTests {
 		draft.progress = .measurable(currentValue: .zero, targetValue: 12, step: 3)
 		try service.updateGoal(goal, with: draft)
 
-		let progress = try #require(goal.progress.measurableProgress)
+		let progress = try #require(goal.resolvedProgress.measurableProgress)
 		#expect(progress.targetValue == 12)
 		#expect(progress.step == 3)
 		#expect(progress.currentValue == 4)
@@ -454,7 +454,7 @@ struct GoalServiceTests {
 		draft.progress = .measurable(currentValue: 4, targetValue: 12, step: 3)
 		try service.updateGoal(goal, with: draft)
 
-		let progress = try #require(goal.progress.measurableProgress)
+		let progress = try #require(goal.resolvedProgress.measurableProgress)
 		#expect(progress.targetValue == 12)
 		#expect(progress.step == 3)
 		#expect(progress.currentValue == 4)
@@ -489,13 +489,13 @@ struct GoalServiceTests {
 		draft.reminder = reminder
 		draft.progress = .measurable(
 			currentValue: .zero,
-			targetValue: try #require(goal.progress.measurableProgress?.targetValue),
-			step: try #require(goal.progress.measurableProgress?.step),
+			targetValue: try #require(goal.resolvedProgress.measurableProgress?.targetValue),
+			step: try #require(goal.resolvedProgress.measurableProgress?.step),
 		)
 		try service.updateGoal(goal, with: draft)
 
 		#expect(goal.reminder == reminder)
-		#expect(goal.progress.events.map(\.delta) == [10, 5])
+		#expect(goal.resolvedProgress.events.map(\.delta) == [10, 5])
 		#expect(goal.currentProgressValue(at: today) == 5)
 	}
 
@@ -711,7 +711,7 @@ struct GoalServiceTests {
 		#expect(throws: GoalService.SaveError.self) {
 			try service.incrementProgress(goal)
 		}
-		#expect(goal.progress.currentValue == 4)
+		#expect(goal.resolvedProgress.currentValue == 4)
 	}
 
 	@Test
@@ -862,7 +862,7 @@ struct GoalServiceTests {
 			with: GoalDraft(
 				name: goal.name,
 				details: goal.details ?? "",
-				progress: goal.progress,
+				progress: goal.resolvedProgress,
 				tags: [
 					GoalTagDraft(name: "New")
 				],
@@ -888,7 +888,7 @@ struct GoalServiceTests {
 			with: GoalDraft(
 				name: goal.name,
 				details: goal.details ?? "",
-				progress: goal.progress,
+				progress: goal.resolvedProgress,
 				tags: [
 					GoalTagDraft(name: "Retained")
 				],
@@ -920,7 +920,7 @@ struct GoalServiceTests {
 				with: GoalDraft(
 					name: goal.name,
 					details: goal.details ?? "",
-					progress: goal.progress,
+					progress: goal.resolvedProgress,
 					tags: [
 						GoalTagDraft(name: "New")
 					],

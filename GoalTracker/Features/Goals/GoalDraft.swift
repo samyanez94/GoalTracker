@@ -71,7 +71,7 @@ struct GoalDraft {
 		details = goal.details ?? ""
 		targetDate = goal.targetDate
 		reminder = goal.reminder
-		progress = goal.progress
+		progress = goal.resolvedProgress
 		recurrence = goal.recurrence
 		tags = (goal.tags ?? [])
 			.map { tag in

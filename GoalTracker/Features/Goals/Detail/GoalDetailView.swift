@@ -51,7 +51,7 @@ struct GoalDetailView: View {
 				if goal.isRecurring {
 					GoalDetailStreakSection(goal: goal)
 				}
-				switch goal.progress {
+				switch goal.resolvedProgress {
 				case .outcome:
 					GoalDetailStatusSection(goal: goal)
 				case .measurable(let progress):

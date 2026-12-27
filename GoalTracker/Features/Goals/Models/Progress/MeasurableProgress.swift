@@ -268,6 +268,14 @@ nonisolated struct MeasurableProgress: Codable, Equatable {
 		)
 	}
 
+	/// CloudKit can deliver a decrement before its corresponding increment.
+	/// Keep the raw history in this read-only projection, outside V1 decoding.
+	func resolving(_ events: [GoalProgressEvent]) -> Self {
+		var value = self
+		value.events = events
+		return value
+	}
+
 	func replacingEvents(with events: [GoalProgressEvent]) -> MeasurableProgress {
 		MeasurableProgress(
 			events: events,

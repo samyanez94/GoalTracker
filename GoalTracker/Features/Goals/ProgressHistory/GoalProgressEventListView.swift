@@ -118,7 +118,7 @@ struct GoalProgressEventListView: View {
 	}
 
 	private var progress: MeasurableProgress? {
-		guard case .measurable(let progress) = goal.progress else {
+		guard case .measurable(let progress) = goal.resolvedProgress else {
 			return nil
 		}
 		return progress

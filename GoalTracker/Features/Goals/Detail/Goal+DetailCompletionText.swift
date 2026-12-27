@@ -23,7 +23,7 @@ extension Goal {
 				calendar: calendar,
 			)
 		}
-		return progress.detailCompletionFooterText(
+		return resolvedProgress.detailCompletionFooterText(
 			calendar: calendar,
 			locale: locale,
 		)

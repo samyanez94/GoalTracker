@@ -91,6 +91,12 @@ struct GoalService {
 				goal.details = draft.normalizedDetails
 				goal.targetDate = draft.targetDate
 				goal.reminder = draft.reminder
+				if draft.progress.isMeasurable != goal.progress.isMeasurable {
+					goal.historyID = UUID()
+					for record in goal.progressRecords ?? [] {
+						modelContext.delete(record)
+					}
+				}
 				goal.progress = draft.progress.updated(preservingEventsFrom: goal.progress)
 				goal.recurrence = draft.recurrence
 				let removedTags = tagsRemoved(from: previousTags, afterSelecting: tags)
@@ -183,15 +189,7 @@ struct GoalService {
 		id: GoalProgressEvent.ID,
 		from goal: Goal,
 	) throws -> Bool {
-		try updateProgress(goal) { goal in
-			guard case .measurable(let progress) = goal.progress,
-				let updatedProgress = progress.deletingEvent(id: id)
-			else {
-				return false
-			}
-			goal.progress = .measurable(updatedProgress)
-			return true
-		}
+		try deleteProgressEvents(ids: [id], from: goal)
 	}
 
 	/// Deletes multiple measurable progress events by ID and saves the change.
@@ -203,12 +201,17 @@ struct GoalService {
 		from goal: Goal,
 	) throws -> Bool {
 		try updateProgress(goal) { goal in
-			guard case .measurable(let progress) = goal.progress,
-				let updatedProgress = progress.deletingEvents(ids: ids)
+			guard case .measurable(let progress) = goal.resolvedProgress,
+				progress.deletingEvents(ids: ids) != nil
 			else {
 				return false
 			}
-			goal.progress = .measurable(updatedProgress)
+			for record in goal.progressRecords ?? [] where record.historyID == goal.historyID && ids.contains(record.id) && !record.hidesLegacyEvent {
+				modelContext.delete(record)
+			}
+			for event in goal.progress.events where ids.contains(event.id) {
+				goal.addRecord(event, hidesLegacyEvent: true)
+			}
 			return true
 		}
 	}
@@ -329,6 +332,7 @@ struct GoalService {
 		let targetDate: Date?
 		let reminder: GoalReminder?
 		let progress: GoalProgress
+		let historyID: UUID?
 		let recurrence: GoalRecurrence?
 		let tags: [Tag]
 
@@ -338,6 +342,7 @@ struct GoalService {
 			targetDate = goal.targetDate
 			reminder = goal.reminder
 			progress = goal.progress
+			historyID = goal.historyID
 			recurrence = goal.recurrence
 			tags = goal.tags ?? []
 		}
@@ -348,6 +353,7 @@ struct GoalService {
 			goal.targetDate = targetDate
 			goal.reminder = reminder
 			goal.progress = progress
+			goal.historyID = historyID
 			goal.recurrence = recurrence
 			goal.tags = tags
 		}
