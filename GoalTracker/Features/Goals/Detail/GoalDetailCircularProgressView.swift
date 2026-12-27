@@ -12,7 +12,7 @@ import SwiftUI
 struct GoalDetailCircularProgressView: View {
 	@Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-	@State private var displayedProgress = 0.0
+	@State private var hasAppeared = false
 
 	let progress: Double
 	let color: Color = .accentColor
@@ -28,7 +28,7 @@ struct GoalDetailCircularProgressView: View {
 	}
 
 	private var renderedProgress: Double {
-		reduceMotion ? clampedProgress : displayedProgress
+		reduceMotion || hasAppeared ? clampedProgress : 0
 	}
 
 	private var progressAnimation: Animation? {
@@ -83,6 +83,7 @@ struct GoalDetailCircularProgressView: View {
 				)
 			}
 			.frame(width: ringSide, height: ringSide, alignment: .center)
+			.animation(progressAnimation, value: renderedProgress)
 			Text(percentageText)
 				.bold()
 				.lineLimit(1)
@@ -91,9 +92,8 @@ struct GoalDetailCircularProgressView: View {
 				.dynamicTypeSize(...DynamicTypeSize.xxxLarge)
 		}
 		.frame(width: size, height: size, alignment: .center)
-		.animation(progressAnimation, value: displayedProgress)
-		.task(id: clampedProgress) {
-			displayedProgress = clampedProgress
+		.onAppear {
+			hasAppeared = true
 		}
 	}
 
