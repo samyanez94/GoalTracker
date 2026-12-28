@@ -28,7 +28,7 @@ extension GoalTrackerSchemaV2 {
 		var targetDate: Date?
 		/// An optional notification reminder for the target date or recurring cadence.
 		var reminder: GoalReminder? = nil
-		/// The current progress summary for this goal.
+		/// Configuration and V1 history only. Use resolvedProgress for calculations.
 		var progress: GoalProgress = GoalProgress.outcome(OutcomeProgress())
 		/// Optional recurrence rules for goals that reset completion each cadence period.
 		var recurrence: GoalRecurrence?
@@ -59,14 +59,14 @@ extension GoalTrackerSchemaV2 {
 			at date: Date = Date(),
 			calendar: Calendar = .current,
 		) -> Bool {
-			progress.isCompleted(in: activeProgressPeriod(containing: date, calendar: calendar))
+			resolvedProgress.isCompleted(in: activeProgressPeriod(containing: date, calendar: calendar))
 		}
 
 		func currentProgressValue(
 			at date: Date = Date(),
 			calendar: Calendar = .current,
 		) -> Double {
-			progress.currentValue(in: activeProgressPeriod(containing: date, calendar: calendar))
+			resolvedProgress.currentValue(in: activeProgressPeriod(containing: date, calendar: calendar))
 		}
 
 		func isPastTargetDate(
@@ -88,15 +88,16 @@ extension GoalTrackerSchemaV2 {
 			guard let recurrence else {
 				return nil
 			}
+			let resolvedProgress = self.resolvedProgress
 			var streak = 0
 			var period = recurrence.period(containing: date, calendar: calendar)
 			if let currentPeriod = period,
-				!progress.isCompleted(in: currentPeriod)
+				!resolvedProgress.isCompleted(in: currentPeriod)
 			{
 				period = recurrence.period(before: currentPeriod, calendar: calendar)
 			}
 			while let currentPeriod = period,
-				progress.isCompleted(in: currentPeriod)
+				resolvedProgress.isCompleted(in: currentPeriod)
 			{
 				streak += 1
 				period = recurrence.period(before: currentPeriod, calendar: calendar)
@@ -108,14 +109,14 @@ extension GoalTrackerSchemaV2 {
 			at date: Date = Date(),
 			calendar: Calendar = .current,
 		) -> Bool {
-			progress.canDecrement(in: activeProgressPeriod(containing: date, calendar: calendar))
+			resolvedProgress.canDecrement(in: activeProgressPeriod(containing: date, calendar: calendar))
 		}
 
 		func canIncrementProgress(
 			at date: Date = Date(),
 			calendar: Calendar = .current,
 		) -> Bool {
-			progress.canIncrement(in: activeProgressPeriod(containing: date, calendar: calendar))
+			resolvedProgress.canIncrement(in: activeProgressPeriod(containing: date, calendar: calendar))
 		}
 
 		@discardableResult
@@ -123,10 +124,12 @@ extension GoalTrackerSchemaV2 {
 			timestamp: Date = Date(),
 			calendar: Calendar = .current,
 		) -> Bool {
-			progress.complete(
-				in: activeProgressPeriod(containing: timestamp, calendar: calendar),
-				timestamp: timestamp,
-			)
+			recordChange { progress in
+				progress.complete(
+					in: activeProgressPeriod(containing: timestamp, calendar: calendar),
+					timestamp: timestamp,
+				)
+			}
 		}
 
 		@discardableResult
@@ -134,10 +137,12 @@ extension GoalTrackerSchemaV2 {
 			timestamp: Date = Date(),
 			calendar: Calendar = .current,
 		) -> Bool {
-			progress.toggleCompletion(
-				in: activeProgressPeriod(containing: timestamp, calendar: calendar),
-				timestamp: timestamp,
-			)
+			recordChange { progress in
+				progress.toggleCompletion(
+					in: activeProgressPeriod(containing: timestamp, calendar: calendar),
+					timestamp: timestamp,
+				)
+			}
 		}
 
 		@discardableResult
@@ -145,10 +150,12 @@ extension GoalTrackerSchemaV2 {
 			timestamp: Date = Date(),
 			calendar: Calendar = .current,
 		) -> Bool {
-			progress.increment(
-				in: activeProgressPeriod(containing: timestamp, calendar: calendar),
-				timestamp: timestamp,
-			)
+			recordChange { progress in
+				progress.increment(
+					in: activeProgressPeriod(containing: timestamp, calendar: calendar),
+					timestamp: timestamp,
+				)
+			}
 		}
 
 		@discardableResult
@@ -156,10 +163,12 @@ extension GoalTrackerSchemaV2 {
 			timestamp: Date = Date(),
 			calendar: Calendar = .current,
 		) -> Bool {
-			progress.decrement(
-				in: activeProgressPeriod(containing: timestamp, calendar: calendar),
-				timestamp: timestamp,
-			)
+			recordChange { progress in
+				progress.decrement(
+					in: activeProgressPeriod(containing: timestamp, calendar: calendar),
+					timestamp: timestamp,
+				)
+			}
 		}
 
 		@discardableResult
@@ -168,11 +177,13 @@ extension GoalTrackerSchemaV2 {
 			timestamp: Date = Date(),
 			calendar: Calendar = .current,
 		) -> Bool {
-			progress.update(
-				by: amount,
-				in: activeProgressPeriod(containing: timestamp, calendar: calendar),
-				timestamp: timestamp,
-			)
+			recordChange { progress in
+				progress.update(
+					by: amount,
+					in: activeProgressPeriod(containing: timestamp, calendar: calendar),
+					timestamp: timestamp,
+				)
+			}
 		}
 
 		init(
@@ -193,6 +204,20 @@ extension GoalTrackerSchemaV2 {
 			self.createdAt = createdAt
 			self.progress = progress
 			self.recurrence = recurrence
+		}
+
+		private func recordChange(_ change: (inout GoalProgress) -> Bool) -> Bool {
+			var value = resolvedProgress
+			guard change(&value), let event = value.events.last else { return false }
+			addRecord(event)
+			return true
+		}
+
+		func addRecord(_ event: GoalProgressEvent) {
+			let record = GoalProgressRecord(event: event)
+			record.historyID = historyID
+			if progressRecords == nil { progressRecords = [] }
+			progressRecords?.append(record)
 		}
 
 		private func activeProgressPeriod(

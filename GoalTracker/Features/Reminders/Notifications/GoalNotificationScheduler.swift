@@ -273,7 +273,7 @@ struct GoalReminderSyncState: Equatable {
 		goalName = goal.name
 		targetDate = goal.targetDate
 		reminder = goal.reminder
-		progress = goal.progress
+		progress = goal.resolvedProgress
 		recurrence = goal.recurrence
 	}
 }

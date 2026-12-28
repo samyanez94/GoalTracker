@@ -26,7 +26,7 @@ struct GoalDetailBottomView: View {
 
 	var body: some View {
 		Group {
-			switch goal.progress {
+			switch goal.resolvedProgress {
 			case .outcome:
 				let isCompleted = goal.isCompleted()
 				let title: LocalizedStringResource = isCompleted ? .detailCompleteGoalButtonCompleted : .detailCompleteGoalButtonComplete

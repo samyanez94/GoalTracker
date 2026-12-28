@@ -76,7 +76,7 @@ struct GoalProgressUpdateView: View {
 	}
 
 	private var unitTitle: String? {
-		guard case .measurable(let progress) = goal.progress,
+		guard case .measurable(let progress) = goal.resolvedProgress,
 			let unit = progress.unit
 		else {
 			return nil
