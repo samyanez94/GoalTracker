@@ -148,12 +148,12 @@ nonisolated struct MeasurableProgress: Codable, Equatable {
 
 	@discardableResult
 	mutating func complete(timestamp: Date = Date()) -> Bool {
-		setCurrentValue(targetValue, timestamp: timestamp)
+		record(delta: targetValue - eventValue, timestamp: timestamp)
 	}
 
 	@discardableResult
 	mutating func reset(timestamp: Date = Date()) -> Bool {
-		setCurrentValue(0, timestamp: timestamp)
+		record(delta: -eventValue, timestamp: timestamp)
 	}
 
 	@discardableResult
@@ -163,12 +163,12 @@ nonisolated struct MeasurableProgress: Codable, Equatable {
 
 	@discardableResult
 	mutating func increment(timestamp: Date = Date()) -> Bool {
-		setCurrentValue(currentValue + step, timestamp: timestamp)
+		update(by: step, timestamp: timestamp)
 	}
 
 	@discardableResult
 	mutating func decrement(timestamp: Date = Date()) -> Bool {
-		setCurrentValue(currentValue - step, timestamp: timestamp)
+		update(by: -step, timestamp: timestamp)
 	}
 
 	@discardableResult
@@ -176,10 +176,7 @@ nonisolated struct MeasurableProgress: Codable, Equatable {
 		by amount: Double,
 		timestamp: Date = Date(),
 	) -> Bool {
-		guard amount.isFinite else {
-			return false
-		}
-		return setCurrentValue(currentValue + amount, timestamp: timestamp)
+		adjust(by: amount, from: currentValue, timestamp: timestamp)
 	}
 
 	func currentValue(in period: DateInterval) -> Double {
@@ -207,7 +204,7 @@ nonisolated struct MeasurableProgress: Codable, Equatable {
 		in period: DateInterval,
 		timestamp: Date = Date(),
 	) -> Bool {
-		setCurrentValue(targetValue, in: period, timestamp: timestamp)
+		record(delta: targetValue - eventValue(in: period), timestamp: timestamp)
 	}
 
 	@discardableResult
@@ -215,7 +212,7 @@ nonisolated struct MeasurableProgress: Codable, Equatable {
 		in period: DateInterval,
 		timestamp: Date = Date(),
 	) -> Bool {
-		setCurrentValue(0, in: period, timestamp: timestamp)
+		record(delta: -eventValue(in: period), timestamp: timestamp)
 	}
 
 	@discardableResult
@@ -233,11 +230,7 @@ nonisolated struct MeasurableProgress: Codable, Equatable {
 		in period: DateInterval,
 		timestamp: Date = Date(),
 	) -> Bool {
-		setCurrentValue(
-			currentValue(in: period) + step,
-			in: period,
-			timestamp: timestamp,
-		)
+		update(by: step, in: period, timestamp: timestamp)
 	}
 
 	@discardableResult
@@ -245,11 +238,7 @@ nonisolated struct MeasurableProgress: Codable, Equatable {
 		in period: DateInterval,
 		timestamp: Date = Date(),
 	) -> Bool {
-		setCurrentValue(
-			currentValue(in: period) - step,
-			in: period,
-			timestamp: timestamp,
-		)
+		update(by: -step, in: period, timestamp: timestamp)
 	}
 
 	@discardableResult
@@ -258,14 +247,7 @@ nonisolated struct MeasurableProgress: Codable, Equatable {
 		in period: DateInterval,
 		timestamp: Date = Date(),
 	) -> Bool {
-		guard amount.isFinite else {
-			return false
-		}
-		return setCurrentValue(
-			currentValue(in: period) + amount,
-			in: period,
-			timestamp: timestamp,
-		)
+		adjust(by: amount, from: currentValue(in: period), timestamp: timestamp)
 	}
 
 	/// CloudKit can deliver a decrement before its corresponding increment.
@@ -364,31 +346,15 @@ nonisolated struct MeasurableProgress: Codable, Equatable {
 		]
 	}
 
-	@discardableResult
-	private mutating func setCurrentValue(
-		_ value: Double,
-		timestamp: Date,
-	) -> Bool {
-		let updatedValue = min(max(0, value), upperBound)
-		let delta = updatedValue - eventValue
-		guard delta != 0 else {
-			return false
-		}
-		events.append(GoalProgressEvent(delta: delta, timestamp: timestamp))
-		return true
+	/// Bound the requested change without compensating for records still in transit.
+	private mutating func adjust(by amount: Double, from displayedValue: Double, timestamp: Date) -> Bool {
+		guard amount.isFinite else { return false }
+		let delta = min(max(amount, -displayedValue), upperBound - displayedValue)
+		return record(delta: delta, timestamp: timestamp)
 	}
 
-	@discardableResult
-	private mutating func setCurrentValue(
-		_ value: Double,
-		in period: DateInterval,
-		timestamp: Date,
-	) -> Bool {
-		let updatedValue = min(max(0, value), upperBound)
-		let delta = updatedValue - eventValue(in: period)
-		guard delta != 0 else {
-			return false
-		}
+	private mutating func record(delta: Double, timestamp: Date) -> Bool {
+		guard delta.isFinite, delta != 0 else { return false }
 		events.append(GoalProgressEvent(delta: delta, timestamp: timestamp))
 		return true
 	}

@@ -3,7 +3,7 @@
 V2 keeps the V1 progress value as configuration and historical baseline. Upgrading never copies events. Read `goal.resolvedProgress` for calculations and display. Only the persisted baseline belongs in snapshots and configuration edits.
 
 - Each new change creates a related record. Use the event UUID for identity. Resolve additions in timestamp order, breaking ties by UUID.
-- Measurable changes are deltas. The displayed value stays within the target bounds while records arrive. Two independent adjustments both count, including two attempts to set the same numeric target.
+- Measurable changes are deltas. Relative adjustments are limited by the displayed value and never compensate for missing records. If the raw total is −2, tapping +1 records +1 and the display stays at zero until the total becomes positive. Complete and reset use the raw total to reach the target or zero. Two independent adjustments both count, including two attempts to set the same numeric target.
 - For binary goals the latest V2 action in the period determines completion. A single reset clears duplicate completions.
 - Deleting a V2 event deletes its record. Deleting a V1 event removes it directly from the embedded array. Concurrent edits to that array can overwrite each other. A batch is rejected if the remaining V1 history or the combined history would be invalid.
 - Changing tracking type starts a new history. Late records from the old history are ignored.
