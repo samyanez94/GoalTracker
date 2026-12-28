@@ -14,6 +14,42 @@ import Testing
 @MainActor
 struct GoalFormStateTests {
 	@Test
+	func trackingChangesWithoutHistorySaveImmediately() {
+		let create = GoalFormState(mode: .create)
+		create.progress.isProgressBased = true
+		#expect(!create.requiresTrackingChangeConfirmation(for: nil))
+
+		let goal = Goal(name: "Read", progress: .measurable(currentValue: 0, targetValue: 10))
+		let edit = GoalFormState(mode: .edit(GoalDraft(goal: goal)))
+		edit.progress.isProgressBased = false
+		#expect(!edit.requiresTrackingChangeConfirmation(for: goal))
+	}
+
+	@Test
+	func legacyHistoryRequiresConfirmationOnlyWhenSwitchingTypes() {
+		let goal = Goal(name: "Read", progress: .measurable(currentValue: 3, targetValue: 10))
+		let state = GoalFormState(mode: .edit(GoalDraft(goal: goal)))
+		state.progress.targetValue = 20
+		#expect(!state.requiresTrackingChangeConfirmation(for: goal))
+		state.progress.isProgressBased = false
+		#expect(state.requiresTrackingChangeConfirmation(for: goal))
+		state.progress.isProgressBased = true
+		#expect(!state.requiresTrackingChangeConfirmation(for: goal))
+	}
+
+	@Test
+	func historyAddedWhileEditingRequiresConfirmationEvenAfterReset() {
+		let goal = Goal(name: "Walk", progress: .outcome())
+		let state = GoalFormState(mode: .edit(GoalDraft(goal: goal)))
+		state.progress.isProgressBased = true
+		#expect(!state.requiresTrackingChangeConfirmation(for: goal))
+		goal.addRecord(GoalProgressEvent(delta: 1, timestamp: .now))
+		goal.addRecord(GoalProgressEvent(delta: -1, timestamp: Date.now.addingTimeInterval(1)))
+		#expect(goal.currentProgressValue() == 0)
+		#expect(state.requiresTrackingChangeConfirmation(for: goal))
+	}
+
+	@Test
 	func `Create mode starts with empty outcome goal defaults`() {
 		let state = GoalFormState(mode: .create)
 
