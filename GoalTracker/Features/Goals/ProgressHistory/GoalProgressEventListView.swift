@@ -38,7 +38,7 @@ struct GoalProgressEventListView: View {
 							ForEach(section.events) { event in
 								GoalProgressEventRowView(
 									event: event,
-									unit: progress?.unit,
+									unit: goal.progress.measurableProgress?.unit,
 								)
 								.swipeActions {
 									Button(.commonDelete, systemImage: "trash", role: .destructive) {

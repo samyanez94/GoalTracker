@@ -8,6 +8,7 @@ extension Goal {
 		guard !records.isEmpty else { return progress }
 		var seen = Set<UUID>()
 		var events = progress.events.filter { seen.insert($0.id).inserted }
+		let legacyCount = events.count
 		let additions = records.filter { $0.delta.isFinite }
 			.map(\.event)
 			.sorted {
@@ -19,7 +20,7 @@ extension Goal {
 		case .measurable(let value):
 			return .measurable(value.resolving(events))
 		case .outcome(let value):
-			return .outcome(value.resolving(events))
+			return .outcome(value.resolving(events, legacyCount: legacyCount))
 		}
 	}
 }
