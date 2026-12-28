@@ -42,15 +42,21 @@ enum GoalTrackerMigrationPlan: SchemaMigrationPlan {
 
 /// Creates SwiftData containers using the app's versioned schema.
 enum GoalTrackerModelContainer {
+	nonisolated static let cloudKitIdentifier = "iCloud.com.samuel.Moku"
+
+	nonisolated static func makeSchema() -> Schema {
+		Schema(versionedSchema: GoalTrackerSchemaV2.self)
+	}
+
 	@MainActor
 	static func make(isStoredInMemoryOnly: Bool = false) throws -> ModelContainer {
-		let schema = Schema(versionedSchema: GoalTrackerSchemaV2.self)
+		let schema = makeSchema()
 		let configuration = ModelConfiguration(
 			schema: schema,
 			isStoredInMemoryOnly: isStoredInMemoryOnly,
 			cloudKitDatabase: isStoredInMemoryOnly
 				? .none
-				: .private("iCloud.com.samuel.Moku"),
+				: .private(cloudKitIdentifier),
 		)
 		return try ModelContainer(
 			for: schema,
