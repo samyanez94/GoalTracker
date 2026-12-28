@@ -26,17 +26,15 @@ enum GoalTrackerSchemaV1: VersionedSchema {
 // MARK: - GoalTrackerMigrationPlan
 
 /// Describes how GoalTracker's SwiftData schema evolves over time.
-///
-/// Version 1 is the initial baseline, so there are no migration stages yet.
 enum GoalTrackerMigrationPlan: SchemaMigrationPlan {
 	static var schemas: [any VersionedSchema.Type] {
 		[
-			GoalTrackerSchemaV1.self
+			GoalTrackerSchemaV1.self, GoalTrackerSchemaV2.self
 		]
 	}
 
 	static var stages: [MigrationStage] {
-		[]
+		[.lightweight(fromVersion: GoalTrackerSchemaV1.self, toVersion: GoalTrackerSchemaV2.self)]
 	}
 }
 
@@ -46,7 +44,7 @@ enum GoalTrackerMigrationPlan: SchemaMigrationPlan {
 enum GoalTrackerModelContainer {
 	@MainActor
 	static func make(isStoredInMemoryOnly: Bool = false) throws -> ModelContainer {
-		let schema = Schema(versionedSchema: GoalTrackerSchemaV1.self)
+		let schema = Schema(versionedSchema: GoalTrackerSchemaV2.self)
 		let configuration = ModelConfiguration(
 			schema: schema,
 			isStoredInMemoryOnly: isStoredInMemoryOnly,

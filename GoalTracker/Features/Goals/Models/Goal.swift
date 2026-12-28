@@ -8,9 +8,9 @@
 import Foundation
 import SwiftData
 
-// MARK: - GoalTrackerSchemaV1.Goal
+// MARK: - GoalTrackerSchemaV2.Goal
 
-extension GoalTrackerSchemaV1 {
+extension GoalTrackerSchemaV2 {
 	/// A model representing a goal the user is working toward.
 	///
 	/// A goal combines user-editable details, scheduling metadata, tags, and progress state. For recurring goals, completion and progress are evaluated within the relevant recurrence period; otherwise, they are evaluated against the goal's overall progress history.
@@ -34,6 +34,10 @@ extension GoalTrackerSchemaV1 {
 		var recurrence: GoalRecurrence?
 		/// Reusable tags associated with this goal.
 		var tags: [Tag]? = []
+		/// Changes only when switching tracking type, isolating late writes to the old history.
+		var historyID: UUID?
+		@Relationship(deleteRule: .cascade, inverse: \GoalProgressRecord.goal)
+		var progressRecords: [GoalProgressRecord]? = []
 
 		/// Whether the goal is recurring.
 		var isRecurring: Bool { recurrence != nil }
@@ -202,4 +206,4 @@ extension GoalTrackerSchemaV1 {
 
 // MARK: - Goal
 
-typealias Goal = GoalTrackerSchemaV1.Goal
+typealias Goal = GoalTrackerSchemaV2.Goal

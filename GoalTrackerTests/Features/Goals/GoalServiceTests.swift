@@ -1100,10 +1100,10 @@ struct GoalServiceTests {
 		try container.mainContext.fetch(FetchDescriptor<Goal>())
 	}
 
-	private func fetchTags(in container: ModelContainer) throws -> [GoalTrackerSchemaV1.Tag] {
+	private func fetchTags(in container: ModelContainer) throws -> [GoalTrackerSchemaV2.Tag] {
 		try container.mainContext.fetch(
-			FetchDescriptor<GoalTrackerSchemaV1.Tag>(
-				sortBy: [SortDescriptor<GoalTrackerSchemaV1.Tag>(\.normalizedName)],
+			FetchDescriptor<GoalTrackerSchemaV2.Tag>(
+				sortBy: [SortDescriptor<GoalTrackerSchemaV2.Tag>(\.normalizedName)],
 			),
 		)
 	}
