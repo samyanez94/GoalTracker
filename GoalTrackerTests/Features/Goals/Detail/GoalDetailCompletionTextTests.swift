@@ -35,6 +35,45 @@ struct GoalDetailCompletionTextTests {
 	}
 
 	@Test
+	func `Completing again after duplicate completions and a reset shows the new date`() throws {
+		let goal = makeGoal(progress: .outcome())
+		let first = ModelTestSupport.date(year: 2026, month: 6, day: 8)
+		let reset = ModelTestSupport.date(year: 2026, month: 6, day: 9)
+		let latest = ModelTestSupport.date(year: 2026, month: 6, day: 10)
+		goal.addRecord(GoalProgressEvent(delta: 1, timestamp: first))
+		goal.addRecord(GoalProgressEvent(delta: 1, timestamp: first))
+		goal.toggleCompletion(timestamp: reset)
+		#expect(goal.detailCompletionFooterText(at: reset) == nil)
+
+		goal.complete(timestamp: latest)
+		let text = try #require(
+			goal.detailCompletionFooterText(
+				at: latest,
+				calendar: ModelTestSupport.calendar,
+				locale: Locale(identifier: "en_US"),
+			)
+		)
+		#expect(String(localized: text) == "Completed on Jun 10, 2026")
+	}
+
+	@Test
+	func `An older reset arriving late does not hide the latest binary completion date`() throws {
+		let goal = makeGoal(progress: .outcome())
+		let latest = ModelTestSupport.date(year: 2026, month: 6, day: 11)
+		goal.addRecord(GoalProgressEvent(delta: 1, timestamp: latest))
+		goal.addRecord(GoalProgressEvent(delta: -1, timestamp: latest.addingTimeInterval(-60)))
+
+		let text = try #require(
+			goal.detailCompletionFooterText(
+				at: latest,
+				calendar: ModelTestSupport.calendar,
+				locale: Locale(identifier: "en_US"),
+			)
+		)
+		#expect(String(localized: text) == "Completed on Jun 11, 2026")
+	}
+
+	@Test
 	func `One-time measurable detail completion footer uses event that reaches target`() throws {
 		let goal = makeGoal(
 			progress: .measurable(

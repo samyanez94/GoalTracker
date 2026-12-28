@@ -144,9 +144,15 @@ nonisolated struct OutcomeProgress: Codable, Equatable {
 		case events
 	}
 
+	/// The last ordered V2 action determines both one-time completion and its date.
+	var latestRecord: GoalProgressEvent? {
+		guard let firstRecordIndex, events.count > firstRecordIndex else { return nil }
+		return events.last
+	}
+
 	private var eventValue: Double {
-		if let firstRecordIndex, events.count > firstRecordIndex, let last = events.last {
-			return boundedValue(from: last.delta)
+		if let latestRecord {
+			return boundedValue(from: latestRecord.delta)
 		}
 		return events.reduce(0) { $0 + $1.delta }
 	}
